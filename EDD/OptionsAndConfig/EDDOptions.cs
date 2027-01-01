@@ -170,7 +170,8 @@ namespace EDDiscovery
         private void Init()
         {
 #if !DEBUG
-            CheckGithubNotifications = CheckGithubAddOn = CheckGithubRelease = true;
+            CheckGithubNotifications = CheckGithubAddOn = true;
+            CheckGithubRelease = false;         // BetterUI is a fork: the upstream release check would offer the original app. -checkrelease still enables it
 #else
             VerboseOutput = true;
             EnableTGRightDebugClicks = true;

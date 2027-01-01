@@ -30,7 +30,7 @@ namespace EDDiscovery
             label_version.Visible = !ExtendedControls.Theme.Current.WindowsFrame && !EDDOptions.Instance.DisableVersionDisplay;
 
             // note in no border mode, this is not visible on the title bar but it is in the taskbar..
-            this.Text = "EDDiscovery-BetterUI" + (EDDOptions.Instance.DisableVersionDisplay ? "" : " " + label_version.Text);
+            this.Text = "EDDiscovery-BetterUI" + (EDDOptions.Instance.DisableVersionDisplay ? "" : " (EDD " + label_version.Text.Replace("Version ", "version ") + ")");
 
             OnThemeChanging?.Invoke();          // tell anyone that this is happening
 

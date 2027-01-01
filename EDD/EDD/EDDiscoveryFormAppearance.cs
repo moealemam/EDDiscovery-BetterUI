@@ -62,6 +62,7 @@ namespace EDDiscovery
         {
             ExtTabControl.RailCollapsed = UserDatabase.Instance.GetSetting("NavRailCollapsed", false);
             InitLayoutMode();
+            checkForNewReleaseToolStripMenuItem.Visible = false;        // fork: upstream releases are not updates for this build
             Theme.TextScale = LoadScale(TextScaleKey);
             Theme.GridTextScale = LoadScale(GridTextScaleKey);
 

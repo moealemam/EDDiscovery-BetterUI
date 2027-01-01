@@ -124,7 +124,7 @@ namespace ExtendedControls
                 ExtPanelNoChildThemed d = new ExtPanelNoChildThemed();        // use the no theme, we don't want the backcolor changed. Panels are themed with a back/fore colour.
                 d.Name = cb.Name + "_Decals";
                 d.BackgroundImage = i;
-                d.BackgroundImageLayout = ImageLayout.Stretch;
+                d.BackgroundImageLayout = ImageLayout.Zoom;
                 d.BackColor = cb.BackColor;
                 cb.Controls.Add(d);
             }

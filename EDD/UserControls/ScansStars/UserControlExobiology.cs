@@ -138,6 +138,7 @@ namespace EDDiscovery.UserControls
                 c.Name = c.Name.Substring(shown_system.Name.Length).Trim();         // the system name is already in the header
 
             c.Image = sd?.GetImage();
+            c.Abv = PlanetAbv(sd?.PlanetTypeText);
             c.Landable = sd != null && sd.IsLandable;
             c.Atmosphere = sd != null && sd.HasAtmosphere;
             c.Mapped = b.IsMapped;
@@ -169,6 +170,33 @@ namespace EDDiscovery.UserControls
                 c.Lines.Add(new ExoCards.Line { Genus = "Unidentified signal", Pips = 0 });
 
             return c;
+        }
+
+        // the short class labels the Scans display shows on its bodies
+        private static string PlanetAbv(string type)
+        {
+            if (string.IsNullOrEmpty(type)) return null;
+            string s = type.ToLowerInvariant();
+            if (s.Contains("high metal content")) return "HMC";
+            if (s.Contains("metal rich") || s.Contains("metal-rich")) return "MR";
+            if (s.Contains("rocky ice")) return "R+I";
+            if (s.Contains("rocky")) return "R";
+            if (s.Contains("icy")) return "I";
+            if (s.Contains("earth")) return "ELW";
+            if (s.Contains("water giant")) return "WG";
+            if (s.Contains("water world")) return "WW";
+            if (s.Contains("ammonia world")) return "AW";
+            if (s.Contains("water-based life") || s.Contains("water based life")) return "GGWBL";
+            if (s.Contains("ammonia-based life") || s.Contains("ammonia based life")) return "GGABL";
+            if (s.Contains("helium rich") || s.Contains("helium-rich")) return "HRGG";
+            if (s.Contains("helium")) return "HGG";
+            if (s.Contains("gas giant"))
+            {
+                int i = s.IndexOf("class ");
+                if (i >= 0) return "GG " + s.Substring(i + 6).Split(' ')[0].ToUpperInvariant();
+                return "GG";
+            }
+            return null;
         }
 
         private static void AddLine(ExoCards.Card c, string genus, List<JournalScanOrganic> organics, HashSet<string> used)
@@ -226,7 +254,7 @@ namespace EDDiscovery.UserControls
         public class Line { public string Genus; public string Species; public int Pips; }
         public class Card
         {
-            public string Name, Info;
+            public string Name, Info, Abv;
             public Image Image;
             public bool Landable, Atmosphere, Mapped, Scanned, IsPlayer, FromWeb;
             public double? Gravity, Temperature;
@@ -431,6 +459,19 @@ namespace EDDiscovery.UserControls
                 g.DrawImage(AtmosphereIcon, Rectangle.Inflate(body, isz / 16, isz / 16));
             if (c.Landable)
                 g.DrawImage(EDDiscovery.Icons.Controls.Scan_Bodies_Landable, Rectangle.Inflate(body, isz / 8, isz / 8));
+
+            if (c.Abv != null && c.Image != null)
+            {
+                using (var f = new Font(Font.FontFamily, Math.Max(7f, body.Width / 3.6f), FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    var tr = new RectangleF(body.X - 4, body.Y, body.Width + 8, body.Height);
+                    using (var sh = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
+                        g.DrawString(c.Abv, f, sh, new RectangleF(tr.X + 1, tr.Y + 1, tr.Width, tr.Height), sf);
+                    using (var tb = new SolidBrush(Color.White))
+                        g.DrawString(c.Abv, f, tb, tr, sf);
+                }
+            }
 
             // name and distances
             int tx = ir.Right + Pad;
