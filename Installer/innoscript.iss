@@ -20,7 +20,7 @@
 
 #define MyAppPublisher "Robby & EDDiscovery Team"
 #define MyAppURL "https://github.com/EDDiscovery"
-#define MyAppExeName "EDDiscovery.exe"
+#define MyAppExeName "EDDiscovery-BetterUI.exe"
 
 
 [Setup]
@@ -65,8 +65,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "EDDiscovery.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "EDDiscovery.exe.config"; DestDir: "{app}"; Flags: ignoreversion
+Source: "EDDiscovery-BetterUI.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "EDDiscovery-BetterUI.exe.config"; DestDir: "{app}"; Flags: ignoreversion
 
 Source: "x64\*.*"; DestDir: "{app}\x64"; Flags: ignoreversion recursesubdirs createallsubdirs replacesameversion
 Source: "x86\*.*"; DestDir: "{app}\x86"; Flags: ignoreversion recursesubdirs createallsubdirs replacesameversion

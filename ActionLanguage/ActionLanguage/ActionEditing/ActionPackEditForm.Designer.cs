@@ -1,0 +1,466 @@
+﻿namespace ActionLanguage
+{
+    partial class ActionPackEditPackForm
+    {
+        /// <summary>
+        /// Required designer variable.
+        /// </summary>
+        private System.ComponentModel.IContainer components = null;
+
+        /// <summary>
+        /// Clean up any resources being used.
+        /// </summary>
+        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        #region Windows Form Designer generated code
+
+        /// <summary>
+        /// Required method for Designer support - do not modify
+        /// the contents of this method with the code editor.
+        /// </summary>
+        private void InitializeComponent()
+        {
+            this.components = new System.ComponentModel.Container();
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ActionPackEditPackForm));
+            this.panelTop = new System.Windows.Forms.Panel();
+            this.panel_close = new ExtendedControls.ExtButtonDrawn();
+            this.panel_minimize = new ExtendedControls.ExtButtonDrawn();
+            this.label_index = new System.Windows.Forms.Label();
+            this.panelOK = new System.Windows.Forms.Panel();
+            this.buttonInstallationVars = new ExtendedControls.ExtButton();
+            this.comboBoxCustomEditProg = new ExtendedControls.ExtComboBox();
+            this.labelEditProg = new System.Windows.Forms.Label();
+            this.buttonCancel = new ExtendedControls.ExtButton();
+            this.buttonOK = new ExtendedControls.ExtButton();
+            this.panelOuter = new System.Windows.Forms.Panel();
+            this.extPanelVertScrollWithBar = new ExtendedControls.ExtPanelVertScrollWithBar();
+            this.panelVScroll = new ExtendedControls.ExtPanelVertScroll();
+            this.buttonMore = new ExtendedControls.ExtButton();
+            this.statusStripCustom = new ExtendedControls.ExtStatusStrip();
+            this.toolTip = new System.Windows.Forms.ToolTip(this.components);
+            this.contextMenuStripAction = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.moveUpToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.moveDownToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.moveToGroupAboveToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.moveToGroupBelowToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.moveGroupUpToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.moveGroupDownToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.insertNewEventAboveToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.insertGroupToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.renameGroupToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.deleteToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.contextMenuStripCollapse = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.collapseAllToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.expandAllToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.panelTop.SuspendLayout();
+            this.panelOK.SuspendLayout();
+            this.panelOuter.SuspendLayout();
+            this.extPanelVertScrollWithBar.SuspendLayout();
+            this.panelVScroll.SuspendLayout();
+            this.contextMenuStripAction.SuspendLayout();
+            this.contextMenuStripCollapse.SuspendLayout();
+            this.SuspendLayout();
+            // 
+            // panelTop
+            // 
+            this.panelTop.Controls.Add(this.panel_close);
+            this.panelTop.Controls.Add(this.panel_minimize);
+            this.panelTop.Controls.Add(this.label_index);
+            this.panelTop.Dock = System.Windows.Forms.DockStyle.Top;
+            this.panelTop.Location = new System.Drawing.Point(0, 0);
+            this.panelTop.Name = "panelTop";
+            this.panelTop.Size = new System.Drawing.Size(1068, 24);
+            this.panelTop.TabIndex = 5;
+            this.panelTop.MouseDown += new System.Windows.Forms.MouseEventHandler(this.label_index_MouseDown);
+            this.panelTop.MouseUp += new System.Windows.Forms.MouseEventHandler(this.label_index_MouseUp);
+            // 
+            // panel_close
+            // 
+            this.panel_close.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.panel_close.AutoEllipsis = false;
+            this.panel_close.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.panel_close.BorderColor = System.Drawing.Color.Orange;
+            this.panel_close.BorderWidth = 1;
+            this.panel_close.ButtonDisabledScaling = 0.25F;
+            this.panel_close.Image = null;
+            this.panel_close.ImageSelected = ExtendedControls.ExtButtonDrawn.ImageType.Close;
+            this.panel_close.Location = new System.Drawing.Point(1045, 0);
+            this.panel_close.MouseOverColor = System.Drawing.Color.White;
+            this.panel_close.MouseSelectedColor = System.Drawing.Color.Green;
+            this.panel_close.MouseSelectedColorEnable = true;
+            this.panel_close.Name = "panel_close";
+            this.panel_close.Padding = new System.Windows.Forms.Padding(6);
+            this.panel_close.Selectable = false;
+            this.panel_close.Size = new System.Drawing.Size(24, 24);
+            this.panel_close.TabIndex = 27;
+            this.panel_close.TabStop = false;
+            this.panel_close.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.panel_close.UseMnemonic = true;
+            this.panel_close.Click += new System.EventHandler(this.panel_close_Click);
+            // 
+            // panel_minimize
+            // 
+            this.panel_minimize.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.panel_minimize.AutoEllipsis = false;
+            this.panel_minimize.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Zoom;
+            this.panel_minimize.BorderColor = System.Drawing.Color.Orange;
+            this.panel_minimize.BorderWidth = 1;
+            this.panel_minimize.ButtonDisabledScaling = 0.25F;
+            this.panel_minimize.Image = null;
+            this.panel_minimize.ImageSelected = ExtendedControls.ExtButtonDrawn.ImageType.Minimize;
+            this.panel_minimize.Location = new System.Drawing.Point(1015, 0);
+            this.panel_minimize.MouseOverColor = System.Drawing.Color.White;
+            this.panel_minimize.MouseSelectedColor = System.Drawing.Color.Green;
+            this.panel_minimize.MouseSelectedColorEnable = true;
+            this.panel_minimize.Name = "panel_minimize";
+            this.panel_minimize.Padding = new System.Windows.Forms.Padding(6);
+            this.panel_minimize.Selectable = false;
+            this.panel_minimize.Size = new System.Drawing.Size(24, 24);
+            this.panel_minimize.TabIndex = 26;
+            this.panel_minimize.TabStop = false;
+            this.panel_minimize.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.panel_minimize.UseMnemonic = true;
+            this.panel_minimize.Click += new System.EventHandler(this.panel_minimize_Click);
+            // 
+            // label_index
+            // 
+            this.label_index.AutoSize = true;
+            this.label_index.Location = new System.Drawing.Point(3, 8);
+            this.label_index.Name = "label_index";
+            this.label_index.Size = new System.Drawing.Size(43, 13);
+            this.label_index.TabIndex = 23;
+            this.label_index.Text = "<code>";
+            // 
+            // panelOK
+            // 
+            this.panelOK.Controls.Add(this.buttonInstallationVars);
+            this.panelOK.Controls.Add(this.comboBoxCustomEditProg);
+            this.panelOK.Controls.Add(this.labelEditProg);
+            this.panelOK.Controls.Add(this.buttonCancel);
+            this.panelOK.Controls.Add(this.buttonOK);
+            this.panelOK.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.panelOK.Location = new System.Drawing.Point(0, 534);
+            this.panelOK.Name = "panelOK";
+            this.panelOK.Size = new System.Drawing.Size(1068, 30);
+            this.panelOK.TabIndex = 9;
+            // 
+            // buttonInstallationVars
+            // 
+            this.buttonInstallationVars.BackColor2 = System.Drawing.Color.Red;
+            this.buttonInstallationVars.ButtonDisabledScaling = 0.5F;
+            this.buttonInstallationVars.GradientDirection = 90F;
+            this.buttonInstallationVars.Location = new System.Drawing.Point(246, 3);
+            this.buttonInstallationVars.MouseOverScaling = 1.3F;
+            this.buttonInstallationVars.MouseSelectedScaling = 1.3F;
+            this.buttonInstallationVars.Name = "buttonInstallationVars";
+            this.buttonInstallationVars.Size = new System.Drawing.Size(135, 23);
+            this.buttonInstallationVars.TabIndex = 6;
+            this.buttonInstallationVars.Text = "Install Parameters";
+            this.toolTip.SetToolTip(this.buttonInstallationVars, "Set Installation variables for pack (Advanced)");
+            this.buttonInstallationVars.UseVisualStyleBackColor = true;
+            this.buttonInstallationVars.Click += new System.EventHandler(this.buttonInstallationVars_Click);
+            // 
+            // comboBoxCustomEditProg
+            // 
+            this.comboBoxCustomEditProg.BackColor2 = System.Drawing.Color.Red;
+            this.comboBoxCustomEditProg.BorderColor = System.Drawing.Color.White;
+            this.comboBoxCustomEditProg.ControlBackground = System.Drawing.SystemColors.Control;
+            this.comboBoxCustomEditProg.DataSource = null;
+            this.comboBoxCustomEditProg.DisableBackgroundDisabledShadingGradient = false;
+            this.comboBoxCustomEditProg.DisabledScaling = 0.5F;
+            this.comboBoxCustomEditProg.DisplayMember = "";
+            this.comboBoxCustomEditProg.FlatStyle = System.Windows.Forms.FlatStyle.System;
+            this.comboBoxCustomEditProg.GradientDirection = 90F;
+            this.comboBoxCustomEditProg.Location = new System.Drawing.Point(78, 3);
+            this.comboBoxCustomEditProg.MouseOverScalingColor = 1.3F;
+            this.comboBoxCustomEditProg.Name = "comboBoxCustomEditProg";
+            this.comboBoxCustomEditProg.SelectedIndex = -1;
+            this.comboBoxCustomEditProg.SelectedItem = null;
+            this.comboBoxCustomEditProg.SelectedValue = null;
+            this.comboBoxCustomEditProg.Size = new System.Drawing.Size(144, 21);
+            this.comboBoxCustomEditProg.TabIndex = 9;
+            this.comboBoxCustomEditProg.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.toolTip.SetToolTip(this.comboBoxCustomEditProg, "Select a program to edit directly");
+            this.comboBoxCustomEditProg.ValueMember = "";
+            this.comboBoxCustomEditProg.SelectedIndexChanged += new System.EventHandler(this.comboBoxCustomEditProg_SelectedIndexChanged);
+            // 
+            // labelEditProg
+            // 
+            this.labelEditProg.AutoSize = true;
+            this.labelEditProg.Location = new System.Drawing.Point(5, 7);
+            this.labelEditProg.Name = "labelEditProg";
+            this.labelEditProg.Size = new System.Drawing.Size(46, 13);
+            this.labelEditProg.TabIndex = 8;
+            this.labelEditProg.Text = "Program";
+            // 
+            // buttonCancel
+            // 
+            this.buttonCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.buttonCancel.BackColor2 = System.Drawing.Color.Red;
+            this.buttonCancel.ButtonDisabledScaling = 0.5F;
+            this.buttonCancel.GradientDirection = 90F;
+            this.buttonCancel.Location = new System.Drawing.Point(824, 4);
+            this.buttonCancel.MouseOverScaling = 1.3F;
+            this.buttonCancel.MouseSelectedScaling = 1.3F;
+            this.buttonCancel.Name = "buttonCancel";
+            this.buttonCancel.Size = new System.Drawing.Size(100, 23);
+            this.buttonCancel.TabIndex = 6;
+            this.buttonCancel.Text = "Cancel";
+            this.buttonCancel.UseVisualStyleBackColor = true;
+            this.buttonCancel.Click += new System.EventHandler(this.buttonCancel_Click);
+            // 
+            // buttonOK
+            // 
+            this.buttonOK.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.buttonOK.BackColor2 = System.Drawing.Color.Red;
+            this.buttonOK.ButtonDisabledScaling = 0.5F;
+            this.buttonOK.GradientDirection = 90F;
+            this.buttonOK.Location = new System.Drawing.Point(952, 4);
+            this.buttonOK.MouseOverScaling = 1.3F;
+            this.buttonOK.MouseSelectedScaling = 1.3F;
+            this.buttonOK.Name = "buttonOK";
+            this.buttonOK.Size = new System.Drawing.Size(100, 23);
+            this.buttonOK.TabIndex = 7;
+            this.buttonOK.Text = "OK";
+            this.buttonOK.UseVisualStyleBackColor = true;
+            this.buttonOK.Click += new System.EventHandler(this.buttonOK_Click);
+            // 
+            // panelOuter
+            // 
+            this.panelOuter.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.panelOuter.Controls.Add(this.extPanelVertScrollWithBar);
+            this.panelOuter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelOuter.Location = new System.Drawing.Point(0, 24);
+            this.panelOuter.Name = "panelOuter";
+            this.panelOuter.Padding = new System.Windows.Forms.Padding(3);
+            this.panelOuter.Size = new System.Drawing.Size(1068, 510);
+            this.panelOuter.TabIndex = 10;
+            // 
+            // extPanelVertScrollWithBar
+            // 
+            this.extPanelVertScrollWithBar.Controls.Add(this.panelVScroll);
+            this.extPanelVertScrollWithBar.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.extPanelVertScrollWithBar.HideScrollBar = false;
+            this.extPanelVertScrollWithBar.LargeChange = 10;
+            this.extPanelVertScrollWithBar.Location = new System.Drawing.Point(3, 3);
+            this.extPanelVertScrollWithBar.Name = "extPanelVertScrollWithBar";
+            this.extPanelVertScrollWithBar.ScrollValue = 0;
+            this.extPanelVertScrollWithBar.Size = new System.Drawing.Size(1060, 502);
+            this.extPanelVertScrollWithBar.SmallChange = 1;
+            this.extPanelVertScrollWithBar.TabIndex = 6;
+            // 
+            // panelVScroll
+            // 
+            this.panelVScroll.Controls.Add(this.buttonMore);
+            this.panelVScroll.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelVScroll.Location = new System.Drawing.Point(0, 0);
+            this.panelVScroll.Name = "panelVScroll";
+            this.panelVScroll.Size = new System.Drawing.Size(1012, 502);
+            this.panelVScroll.TabIndex = 8;
+            this.panelVScroll.Value = 0;
+            this.panelVScroll.Resize += new System.EventHandler(this.panelVScroll_Resize);
+            // 
+            // buttonMore
+            // 
+            this.buttonMore.BackColor2 = System.Drawing.Color.Red;
+            this.buttonMore.ButtonDisabledScaling = 0.5F;
+            this.buttonMore.GradientDirection = 90F;
+            this.buttonMore.Location = new System.Drawing.Point(6, 6);
+            this.buttonMore.MouseOverScaling = 1.3F;
+            this.buttonMore.MouseSelectedScaling = 1.3F;
+            this.buttonMore.Name = "buttonMore";
+            this.buttonMore.Size = new System.Drawing.Size(24, 24);
+            this.buttonMore.TabIndex = 5;
+            this.buttonMore.Text = "+";
+            this.toolTip.SetToolTip(this.buttonMore, "Add more events");
+            this.buttonMore.UseVisualStyleBackColor = true;
+            this.buttonMore.Click += new System.EventHandler(this.buttonMore_Click);
+            // 
+            // statusStripCustom
+            // 
+            this.statusStripCustom.Location = new System.Drawing.Point(0, 564);
+            this.statusStripCustom.Name = "statusStripCustom";
+            this.statusStripCustom.Size = new System.Drawing.Size(1068, 22);
+            this.statusStripCustom.TabIndex = 28;
+            this.statusStripCustom.Text = "";
+            // 
+            // toolTip
+            // 
+            this.toolTip.ShowAlways = true;
+            // 
+            // contextMenuStripAction
+            // 
+            this.contextMenuStripAction.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.moveUpToolStripMenuItem,
+            this.moveDownToolStripMenuItem,
+            this.moveToGroupAboveToolStripMenuItem,
+            this.moveToGroupBelowToolStripMenuItem,
+            this.moveGroupUpToolStripMenuItem,
+            this.moveGroupDownToolStripMenuItem,
+            this.insertNewEventAboveToolStripMenuItem,
+            this.insertGroupToolStripMenuItem,
+            this.renameGroupToolStripMenuItem,
+            this.deleteToolStripMenuItem});
+            this.contextMenuStripAction.Name = "contextMenuStrip1";
+            this.contextMenuStripAction.Size = new System.Drawing.Size(207, 224);
+            // 
+            // moveUpToolStripMenuItem
+            // 
+            this.moveUpToolStripMenuItem.Name = "moveUpToolStripMenuItem";
+            this.moveUpToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveUpToolStripMenuItem.Text = "Move Up";
+            this.moveUpToolStripMenuItem.Click += new System.EventHandler(this.moveUpToolStripMenuItem_Click);
+            // 
+            // moveDownToolStripMenuItem
+            // 
+            this.moveDownToolStripMenuItem.Name = "moveDownToolStripMenuItem";
+            this.moveDownToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveDownToolStripMenuItem.Text = "Move Down";
+            this.moveDownToolStripMenuItem.Click += new System.EventHandler(this.moveDownToolStripMenuItem_Click);
+            // 
+            // moveToGroupAboveToolStripMenuItem
+            // 
+            this.moveToGroupAboveToolStripMenuItem.Name = "moveToGroupAboveToolStripMenuItem";
+            this.moveToGroupAboveToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveToGroupAboveToolStripMenuItem.Text = "Move to Group Above";
+            this.moveToGroupAboveToolStripMenuItem.Click += new System.EventHandler(this.moveToGroupAboveToolStripMenuItem_Click);
+            // 
+            // moveToGroupBelowToolStripMenuItem
+            // 
+            this.moveToGroupBelowToolStripMenuItem.Name = "moveToGroupBelowToolStripMenuItem";
+            this.moveToGroupBelowToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveToGroupBelowToolStripMenuItem.Text = "Move to Group Below";
+            this.moveToGroupBelowToolStripMenuItem.Click += new System.EventHandler(this.moveToGroupBelowToolStripMenuItem_Click);
+            // 
+            // moveGroupUpToolStripMenuItem
+            // 
+            this.moveGroupUpToolStripMenuItem.Name = "moveGroupUpToolStripMenuItem";
+            this.moveGroupUpToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveGroupUpToolStripMenuItem.Text = "Move Group Up";
+            this.moveGroupUpToolStripMenuItem.Click += new System.EventHandler(this.moveGroupUpToolStripMenuItem_Click);
+            // 
+            // moveGroupDownToolStripMenuItem
+            // 
+            this.moveGroupDownToolStripMenuItem.Name = "moveGroupDownToolStripMenuItem";
+            this.moveGroupDownToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.moveGroupDownToolStripMenuItem.Text = "Move Group Down";
+            this.moveGroupDownToolStripMenuItem.Click += new System.EventHandler(this.moveGroupDownToolStripMenuItem_Click);
+            // 
+            // insertNewEventAboveToolStripMenuItem
+            // 
+            this.insertNewEventAboveToolStripMenuItem.Name = "insertNewEventAboveToolStripMenuItem";
+            this.insertNewEventAboveToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.insertNewEventAboveToolStripMenuItem.Text = "Insert New Event Above";
+            this.insertNewEventAboveToolStripMenuItem.Click += new System.EventHandler(this.insertNewEventAboveToolStripMenuItem_Click);
+            // 
+            // insertGroupToolStripMenuItem
+            // 
+            this.insertGroupToolStripMenuItem.Name = "insertGroupToolStripMenuItem";
+            this.insertGroupToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.insertGroupToolStripMenuItem.Text = "Insert New  Group Above";
+            this.insertGroupToolStripMenuItem.Click += new System.EventHandler(this.insertGroupToolStripMenuItem_Click);
+            // 
+            // renameGroupToolStripMenuItem
+            // 
+            this.renameGroupToolStripMenuItem.Name = "renameGroupToolStripMenuItem";
+            this.renameGroupToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.renameGroupToolStripMenuItem.Text = "Rename Group";
+            this.renameGroupToolStripMenuItem.Click += new System.EventHandler(this.renameGroupToolStripMenuItem_Click);
+            // 
+            // deleteToolStripMenuItem
+            // 
+            this.deleteToolStripMenuItem.Name = "deleteToolStripMenuItem";
+            this.deleteToolStripMenuItem.Size = new System.Drawing.Size(206, 22);
+            this.deleteToolStripMenuItem.Text = "Delete";
+            this.deleteToolStripMenuItem.Click += new System.EventHandler(this.deleteToolStripMenuItem_Click);
+            // 
+            // contextMenuStripCollapse
+            // 
+            this.contextMenuStripCollapse.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.collapseAllToolStripMenuItem,
+            this.expandAllToolStripMenuItem});
+            this.contextMenuStripCollapse.Name = "contextMenuStrip1";
+            this.contextMenuStripCollapse.Size = new System.Drawing.Size(137, 48);
+            // 
+            // collapseAllToolStripMenuItem
+            // 
+            this.collapseAllToolStripMenuItem.Name = "collapseAllToolStripMenuItem";
+            this.collapseAllToolStripMenuItem.Size = new System.Drawing.Size(136, 22);
+            this.collapseAllToolStripMenuItem.Text = "Collapse All";
+            this.collapseAllToolStripMenuItem.Click += new System.EventHandler(this.collapseAllToolStripMenuItem_Click);
+            // 
+            // expandAllToolStripMenuItem
+            // 
+            this.expandAllToolStripMenuItem.Name = "expandAllToolStripMenuItem";
+            this.expandAllToolStripMenuItem.Size = new System.Drawing.Size(136, 22);
+            this.expandAllToolStripMenuItem.Text = "Expand All";
+            this.expandAllToolStripMenuItem.Click += new System.EventHandler(this.expandAllToolStripMenuItem_Click);
+            // 
+            // ActionPackEditPackForm
+            // 
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.ClientSize = new System.Drawing.Size(1068, 586);
+            this.Controls.Add(this.panelOuter);
+            this.Controls.Add(this.panelTop);
+            this.Controls.Add(this.panelOK);
+            this.Controls.Add(this.statusStripCustom);
+            this.Name = "ActionPackEditPackForm";
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
+            this.Text = "<code>";
+            this.panelTop.ResumeLayout(false);
+            this.panelTop.PerformLayout();
+            this.panelOK.ResumeLayout(false);
+            this.panelOK.PerformLayout();
+            this.panelOuter.ResumeLayout(false);
+            this.extPanelVertScrollWithBar.ResumeLayout(false);
+            this.panelVScroll.ResumeLayout(false);
+            this.contextMenuStripAction.ResumeLayout(false);
+            this.contextMenuStripCollapse.ResumeLayout(false);
+            this.ResumeLayout(false);
+            this.PerformLayout();
+
+        }
+
+        #endregion
+
+        private System.Windows.Forms.Panel panelTop;
+        private ExtendedControls.ExtButtonDrawn panel_close;
+        private ExtendedControls.ExtButtonDrawn panel_minimize;
+        private System.Windows.Forms.Label label_index;
+        private System.Windows.Forms.Panel panelOK;
+        private ExtendedControls.ExtComboBox comboBoxCustomEditProg;
+        private System.Windows.Forms.Label labelEditProg;
+        private ExtendedControls.ExtButton buttonCancel;
+        private ExtendedControls.ExtButton buttonOK;
+        private System.Windows.Forms.Panel panelOuter;
+        private ExtendedControls.ExtPanelVertScroll panelVScroll;
+        private ExtendedControls.ExtButton buttonMore;
+        private ExtendedControls.ExtStatusStrip statusStripCustom;
+        private ExtendedControls.ExtButton buttonInstallationVars;
+        private System.Windows.Forms.ToolTip toolTip;
+        private System.Windows.Forms.ContextMenuStrip contextMenuStripAction;
+        private System.Windows.Forms.ToolStripMenuItem insertGroupToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveUpToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveDownToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem deleteToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem insertNewEventAboveToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveToGroupAboveToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveToGroupBelowToolStripMenuItem;
+        private System.Windows.Forms.ContextMenuStrip contextMenuStripCollapse;
+        private System.Windows.Forms.ToolStripMenuItem collapseAllToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem expandAllToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveGroupUpToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem moveGroupDownToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem renameGroupToolStripMenuItem;
+        private ExtendedControls.ExtPanelVertScrollWithBar extPanelVertScrollWithBar;
+    }
+}

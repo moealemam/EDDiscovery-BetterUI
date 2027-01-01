@@ -1,3 +1,9 @@
+# EDDiscovery-BetterUI
+
+A fork of EDDiscovery with a modernised UI (themes, navigation rail, command palette, responsive layouts, Exobiology panel). See `Docs/UI-Modernization.md`. The executable is `EDD/bin/<Debug|Release>/EDDiscovery-BetterUI.exe`; user data still lives in the `EDDiscovery` folder so settings are shared with the original.
+
+---
+
 EDDiscovery is a captain's log and 2D/3D map for Elite Dangerous players. Find more information in the [EDDiscovery wiki](https://github.com/EDDiscovery/EDDiscovery/wiki).
 
 # License and use

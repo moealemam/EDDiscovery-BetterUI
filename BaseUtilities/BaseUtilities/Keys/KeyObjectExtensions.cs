@@ -1,0 +1,309 @@
+﻿/*
+ * Copyright 2016 - 2026 EDDiscovery development team
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this
+ * file except in compliance with the License. You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+
+// OEM naming, for languages, from top left of keyboard, only oem keys.
+// BA oem1 = oemsemicolon
+// BB oemplus
+// BC oemComma
+// BD oemMinus
+// BE oemperiod
+// BF oem2 = oemquestion
+// C0 oem3 = oemtilde
+// DB oem4 = openbrackets
+// DC oem5 = oempipe
+// DD oem6 = closebrackets
+// DE oem7 = quotes
+// DF oem8
+// E2 oem102 = backslash
+//                   top row    row 2      row 3       row 4
+// GB               : 8 - +   | OB CB    | ; ~ 7     | 5 , . ?
+// Spanish          : 5 OB CB | 1 +      | ~ 7 ?     | \ , . -
+// Polish           : ~ - +   | OB CB    | 1 7 5     | \ , . ?
+// French Leg       : 7 OB +  | 6 1      |   ~ 5     | \ , . ? 8
+// Belgium          : 7 OB -  | 6 1      |   ~ 5     | \ , . ? +
+
+public static class KeyObjectExtensions
+{
+    public const Keys NumEnter = (Keys)1024;    // special keys code for numenter
+
+    public static string VKeyToString(this Keys key)       // key to string..
+    {
+        string k = "";
+
+        string keyname = key.ToString();        // built in translation..
+
+        if (key == NumEnter)        // special treatement
+            return "NumEnter";
+        else if (keyname.Length == 2 && keyname[0] == 'D')          // remove the Dx
+            keyname = keyname.Substring(1);
+        else 
+        {
+            Tuple<string, Keys> vk = (from t in oemtx where t.Item2 == key select t).FirstOrDefault();  // see if we have a table translate..
+
+            if (vk != null)
+            {
+                keyname = vk.Item1;
+            }
+            else if (keyname.StartsWith("Oem"))                        // oem tender care..
+            {           // just caps case it for niceness
+                System.Globalization.TextInfo textInfo = new System.Globalization.CultureInfo("en-US", false).TextInfo;
+                keyname = textInfo.ToTitleCase(keyname.Substring(keyname.Length > 4 ? 3 : 0));    // if its OemPeriod, use Period. if its Oem1, use Oem1
+            }
+        }
+
+        return k + keyname;
+    }
+
+    public static Keys ToVkey(this string name)     // name to VKey
+    {
+        if (name != null && name.Length > 0)
+        {
+            if (name.Equals("NumEnter", StringComparison.InvariantCultureIgnoreCase))       // special care
+                return NumEnter;
+
+            if (name.Length == 1 && char.IsDigit(name[0]))          
+                return Keys.D0 + (name[0] - '0');       // direct conversion
+
+            Tuple<string, Keys> vk = (from t in oemtx where t.Item1.Equals(name, StringComparison.InvariantCultureIgnoreCase) select t).FirstOrDefault();  // see if we have a table translate..
+            if (vk != null) // see if any overrides in order
+                return vk.Item2;
+
+            System.Windows.Forms.Keys key;
+            if (Enum.TryParse<System.Windows.Forms.Keys>(name, true, out key))      // try with name
+                return key;
+
+            if (Enum.TryParse<System.Windows.Forms.Keys>("Oem" + name, true, out key)) //last try with an OEM name as we strip OEM above for some of them
+                return key;
+        }
+
+        return Keys.None;
+    }
+
+    // using Control.Modifier produce a key string
+    public static string WMKeyToString(this Keys key, ulong lparam, Keys modifier)
+    {
+        string k = "";
+
+        ulong sc = (lparam >> 16) & 0xff;
+        bool ext = (lparam & 0x01000000) != 0;
+
+        if (key == Keys.ShiftKey)
+            return sc == 0x2a ? "Shift" : "RShift";
+        else if (key == Keys.ControlKey)
+            return ext ? "RCtrl" : "Ctrl";
+        else if (key == Keys.Menu)
+            return ext ? "RAlt" : "Alt";
+
+        if ((modifier & Keys.Shift) != 0)
+        {
+            k += "Shift";
+        }
+        if ((modifier & Keys.Alt) != 0)
+        {
+            k = k.AppendPrePad("Alt", "+");
+        }
+        if ((modifier & Keys.Control) != 0)
+        {
+            k = k.AppendPrePad("Ctrl", "+");
+        }
+
+        if (key != Keys.None)
+            k = k.AppendPrePad(key.VKeyToString(), "+");
+
+        return k;
+    }
+
+    public static string ShiftersToString(Keys shift, Keys alt, Keys ctrl)  // shift/alt/ctrl holds either None, or Shift, or RShift etc
+    {
+        string k = "";
+        if (shift != Keys.None)
+            k = (shift != Keys.RShiftKey) ? "Shift" : "RShift";
+        if (alt != Keys.None)
+            k = k.AppendPrePad((alt != Keys.RMenu) ? "Alt" : "RAlt", "+");
+        if (ctrl != Keys.None)
+            k = k.AppendPrePad((ctrl != Keys.RControlKey) ? "Ctrl" : "RCtrl", "+");
+        return k;
+    }
+
+    public static Keys ShiftKey(bool state, bool right)         // names of keys in various states
+    {
+        return state ? (right ? Keys.RShiftKey : Keys.ShiftKey) : Keys.None;
+    }
+    public static Keys ControlKey(bool state, bool right)
+    {
+        return state ? (right ? Keys.RControlKey : Keys.ControlKey) : Keys.None;
+    }
+    public static Keys MenuKey(bool state, bool right)
+    {
+        return state ? (right ? Keys.RMenu : Keys.Menu) : Keys.None;
+    }
+
+    public static bool IsExtendedKey(this Keys k)       // is this an extended key. really, the whole keyboard thing is mental!
+    {
+        return (k == Keys.Up || k == Keys.Down || k == Keys.Left || k == Keys.Right || k == Keys.Prior || k == Keys.Next ||
+                k == Keys.Home || k == Keys.End || k == Keys.Insert || k == Keys.Delete || k == NumEnter || k == Keys.NumLock || k == Keys.RControlKey || k == Keys.RMenu);
+    }
+
+    public static bool IsSingleCharName(this Keys k)    // is it a simple key name
+    {
+        return (k >= Keys.D0 && k <= Keys.D9) || (k >= Keys.A && k <= Keys.Z);
+    }
+
+    public static Keys IsShiftPrefix(ref string s)      // look for prefix, remove, return what the prefix is
+    {
+        if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "Shift", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.ShiftKey;
+        else if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "RShift", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.RShiftKey;
+        else
+            return Keys.None;
+    }
+
+    public static Keys IsCtrlPrefix(ref string s)
+    {
+        if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "Ctrl", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.ControlKey;
+        else if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "RCtrl", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.RControlKey;
+        else
+            return Keys.None;
+    }
+
+    public static Keys IsAltPrefix(ref string s)
+    {
+        if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "Alt", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.Menu;
+        else if (ObjectExtensionsStrings.IsPrefixRemove(ref s, "RAlt", StringComparison.InvariantCultureIgnoreCase))
+            return Keys.RMenu;
+        else
+            return Keys.None;
+    }
+
+    // base keys, repeates removed, mouse removed, modifiers removed, with optional inclusion if shift keys
+    public static List<Keys> KeyList(bool inclshifts = false)  
+    {
+        Keys[] alwaysremove = new Keys[] { Keys.None, Keys.LButton, Keys.RButton, Keys.MButton, Keys.XButton1, Keys.XButton2,
+                                    Keys.Shift, Keys.Control, Keys.Alt , Keys.Modifiers , Keys.KeyCode, Keys.PrintScreen,
+                                    };
+
+        Keys[] shiftremove = new Keys[] {
+                                    Keys.ShiftKey, Keys.ControlKey, Keys.Menu, Keys.LShiftKey, Keys.RShiftKey,
+                                    Keys.LControlKey , Keys.RControlKey, Keys.LMenu, Keys.RMenu ,
+                                    };
+
+        List<Keys> kl = (from Keys k in Enum.GetValues(typeof(Keys)) where (Array.IndexOf(alwaysremove, k) == -1 && (inclshifts == true || Array.IndexOf(shiftremove, k) == -1)) select k).Distinct().ToList();
+
+        kl.Insert(kl.IndexOf(Keys.Multiply), NumEnter);    // insert the numenter here
+
+        return kl;
+    }
+
+    // names of base keys as strings
+    public static List<string> KeyListString(bool inclshifts = false)  
+    {
+        List<Keys> kl = KeyList(inclshifts);
+        List<string> ks = (from Keys k in kl select VKeyToString(k)).ToList();
+        return ks;
+    }
+
+    // tested 14/11/2017 with alt/shift/ctrl combinations.. left and right
+    // first one is the primary, the rest are shifters
+    public static string GenerateSequence(this Keys[] keys)      
+    {
+        if (keys.Length == 2)       // combinations with shift second..  nicer to do it this way because it keeps the timings
+        {
+            if (keys[1] == Keys.ShiftKey || keys[1] == Keys.LShiftKey)
+            {
+                return "Shift+" + keys[0].VKeyToString();
+            }
+            else if (keys[1] == Keys.ControlKey || keys[1] == Keys.LControlKey)
+            {
+                return "Ctrl+" + keys[0].VKeyToString();
+            }
+            else if (keys[1] == Keys.Menu || keys[1] == Keys.LMenu)
+            {
+                return "Alt+" + keys[0].VKeyToString();
+            }
+            else if (keys[1] == Keys.RShiftKey)
+            {
+                return "RShift+" + keys[0].VKeyToString();
+            }
+            else if (keys[1] == Keys.RControlKey)
+            {
+                return "RCtrl+" + keys[0].VKeyToString();
+            }
+            else if (keys[1] == Keys.RMenu)
+            {
+                return "RAlt+" + keys[0].VKeyToString();
+            }
+        }
+
+        // else we just play the keys out manually
+
+        string keyseq = "";
+        for (int i = keys.Length - 1; i >= 1; i--)      // press down shifters in order
+        {
+            keyseq += "!" + keys[i].VKeyToString() + " ";
+        }
+
+        keyseq += keys[0].ToString() + " ";             // press release key
+
+        for (int i = 1; i < keys.Length; i++)           // lift up shifters in order
+        {
+            keyseq += "^" + keys[i].VKeyToString() + " ";
+        }
+
+        return keyseq;
+    }
+
+    // take a key, plus extended and sc, and work out alternate name
+    public static Keys VKeyAdjust(this Keys key, bool extended, int sc)        
+    {
+        if (key == Keys.Enter && extended)
+            return NumEnter;      // FORCE.. no num pad enter.. bodge
+        if (key == Keys.ShiftKey && sc == 0x36)
+            return Keys.RShiftKey;
+        if (key == Keys.ControlKey && extended)
+            return Keys.RControlKey;
+        if (key == Keys.Menu && extended)
+            return Keys.RMenu;
+
+        return key;
+    }
+
+    // need these due to repeats of codes in the keys enum
+    // just using tostring gets you sometimes these, sometimes the oem names
+
+    private static Tuple<string, Keys>[] oemtx = new Tuple<string, Keys>[]      
+    {                                                                           
+        new Tuple<string,Keys>("Semicolon", Keys.Oem1),     // 186d
+        new Tuple<string,Keys>("Question", Keys.Oem2),      // 191 OemQuestion
+        new Tuple<string,Keys>("Tilde", Keys.Oem3),         // 192 Oemtilde
+        new Tuple<string,Keys>("OpenBrackets", Keys.Oem4),  // 219 OemOpenBrackets
+        new Tuple<string,Keys>("Pipe", Keys.Oem5),          // 220 OemPipe
+        new Tuple<string,Keys>("Equals", Keys.Oemplus),     // 187 need to call it equals to avoid confusion with num key plus
+        new Tuple<string,Keys>("CloseBrackets", Keys.Oem6), // 221 OemCloseBrackets
+        new Tuple<string,Keys>("Quotes", Keys.Oem7),        // 222 OenQuotes
+        new Tuple<string,Keys>("Backquote", Keys.Oem8),     // 223 oem8 does not have an alias, but make one up for consistency
+        new Tuple<string,Keys>("OemClear", Keys.OemClear),  // 254 clashes with clear, so give it a longer name
+        new Tuple<string,Keys>("PageDown", Keys.Next),      // 34 rename next to pagedown which it shares a name with.
+                                                            // Oem102 = OemBackslash
+    };
+}
+

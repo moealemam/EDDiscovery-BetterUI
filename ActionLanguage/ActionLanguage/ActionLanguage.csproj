@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{17F82244-9FA8-4B04-85F0-9B1D0654CD26}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>ActionLanguage</RootNamespace>
+    <AssemblyName>ActionLanguage</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <TargetFrameworkProfile />
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="ActionEditing\ActionPackEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\ActionPackEditForm.Designer.cs">
+      <DependentUpon>ActionPackEditForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="ActionEditing\Components\ActionPackEditEventBase.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\Components\ActionPackEditEventInputToKey.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\Components\UC\ActionPackEditConditionUC.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\Components\ActionPackEditEventVoice.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\Components\UC\ActionPackEditProgramUC.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\Components\ActionPackEditEventProgramCondition.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="ActionsCoreCmds\ActionKey.cs" />
+    <Compile Include="ActionsCoreCmds\ActionPlay.cs" />
+    <Compile Include="ActionsCoreCmds\ActionPragma.cs" />
+    <Compile Include="ActionsCoreCmds\ActionPrint.cs" />
+    <Compile Include="ActionsCoreCmds\ActionRemEnd.cs" />
+    <Compile Include="ActionsCoreCmds\ActionReturn.cs" />
+    <Compile Include="ActionsCoreCmds\ActionSay.cs" />
+    <Compile Include="ActionsCoreCmds\ActionSet.cs" />
+    <Compile Include="ActionsCoreCmds\ActionEvents.cs" />
+    <Compile Include="ActionsCoreCmds\ActionSleep.cs" />
+    <Compile Include="ActionsCoreCmds\ActionIfElse.cs" />
+    <Compile Include="ActionsCoreCmds\ActionWhileLoopForeach.cs" />
+    <Compile Include="ActionsCoreCmds\ActionCallBreak.cs" />
+    <Compile Include="ActionsCoreCmds\ActionDialog.cs" />
+    <Compile Include="ActionsCoreCmds\ActionUserInteraction.cs" />
+    <Compile Include="ActionsCore\ActionBase.cs" />
+    <Compile Include="ActionsCore\ActionCoreController.cs" />
+    <Compile Include="ActionsCore\ActionEvent.cs" />
+    <Compile Include="ActionsCore\ActionFile.cs" />
+    <Compile Include="ActionsCore\ActionFileList.cs" />
+    <Compile Include="ActionsCore\ActionProgram.cs" />
+    <Compile Include="ActionEditing\ActionProgramEditForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="ActionEditing\ActionProgramEditForm.Designer.cs">
+      <DependentUpon>ActionProgramEditForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="ActionsCore\ActionProgramList.cs" />
+    <Compile Include="ActionsCore\ActionProgramRun.cs" />
+    <Compile Include="ActionsCore\ActionRun.cs" />
+    <Compile Include="AddOnManager\AddOnManagerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="AddOnManager\AddOnManagerForm.Designer.cs">
+      <DependentUpon>AddOnManagerForm.cs</DependentUpon>
+    </Compile>
+    <Compile Include="AddOnManager\DownloadItem.cs" />
+    <Compile Include="AddOnManager\GitActionFiles.cs" />
+    <Compile Include="AddOnManager\VersioningManager.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="ActionEditing\ActionPackEditForm.resx">
+      <DependentUpon>ActionPackEditForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ActionEditing\ActionProgramEditForm.resx">
+      <DependentUpon>ActionProgramEditForm.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="AddOnManager\AddOnManagerForm.resx">
+      <DependentUpon>AddOnManagerForm.cs</DependentUpon>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SolutionDir)\BaseUtilities\Audio\Audio.csproj">
+      <Project>{59f99a05-ce16-4fb8-be99-f1a24f019cb8}</Project>
+      <Name>Audio</Name>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)\BaseUtilities\BaseUtilities\BaseUtils.csproj">
+      <Project>{c657c881-f3e1-45ba-aca5-966348010414}</Project>
+      <Name>BaseUtils</Name>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)\ExtendedControls\ExtendedControls\ExtendedControls.csproj">
+      <Project>{2049403f-f4c7-45e6-b777-6390c78e4d2b}</Project>
+      <Name>ExtendedControls</Name>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)\ExtendedControls\ExtendedForms\ExtendedForms.csproj">
+      <Project>{298c11c9-b58f-415c-8458-1cae3c6cab62}</Project>
+      <Name>ExtendedForms</Name>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)\ExtendedControls\AudioForms\AudioForms.csproj">
+      <Project>{044e2adf-3dfc-492e-8d77-eef70ab218c1}</Project>
+      <Name>AudioForms</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

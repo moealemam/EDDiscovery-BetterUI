@@ -34,7 +34,7 @@ namespace UnitTest
             ItemData.Initialise();
             Stars.Prepopulate();                                // we do it this way instead of statically because we don't want them autofilled
             Planets.Prepopulate();
-            EngineeringRecipe.Initialise();
+            // EngineeringRecipe.Initialise(); (not present in 20.0.6 DLL)
 
             EliteConfigInstance.InstanceOptions = CurrentEliteOptions;
             EliteConfigInstance.InstanceConfig = CurrentEliteConfig;

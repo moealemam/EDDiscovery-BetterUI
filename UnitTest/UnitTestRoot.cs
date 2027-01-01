@@ -118,14 +118,14 @@ namespace UnitTest
 
             {
                 var bp = "Sensor_KillWarrantScanner_FastScan";
-                var fd = EngineeringRecipeFDName.Normalise(null,null, bp, out string engname, null);
+                var fd = EngineeringRecipeFDName.Normalise(bp, out string engname, null);
                 CheckThat(fd).IsNotNull();
                 CheckThat(fd).Is("Sensor_KillWarrantScanner_FastScan");
                 CheckThat(engname).Is("Fast Scanner");
             }
             {
                 var bp = "LifeSupport_LightWeight";
-                var fd = EngineeringRecipeFDName.Normalise(null,null, bp, out string engname, null);
+                var fd = EngineeringRecipeFDName.Normalise(bp, out string engname, null);
                 CheckThat(fd).IsNotNull();
                 CheckThat(fd).Is("LifeSupport_LightWeight");
                 CheckThat(engname).Is("Lightweight");

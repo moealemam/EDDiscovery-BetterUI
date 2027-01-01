@@ -1,0 +1,606 @@
+﻿/*
+ * Copyright 2016-2026 EDDiscovery development team
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this
+ * file except in compliance with the License. You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ * 
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF
+ * ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+using BaseUtils;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+using System.Linq;
+
+namespace ExtendedControls
+{
+    public class ExtTabControl : TabControl, IThemeable, ITranslatableControl
+    {
+        #region Properties
+
+        // BackColor is whole window control
+        // ForeColor is not used
+
+        // Invalidate to repaint - only useful if not system Flatstyle
+        public Color TabControlBorderColor { get; set; } = Color.LightGray;     // bright colour
+        public Color TabControlBorderColor2 { get; set; } = Color.DarkGray;     // darker colour
+
+        public Color TabNotSelectedBorderColor { get; set; } = Color.Gray;     //Unselected tabs are outlined in this
+
+        public Color TabNotSelectedColor { get; set; } = Color.LightGray;        // tabs are filled with this
+        public Color TabNotSelectedColor2 { get; set; } = Color.Gray;            // tabs are filled with this
+        public Color TextNotSelectedColor { get; set; } = SystemColors.ControlText;
+        public float TabGradientDirection { get; set; } = 90F;
+
+        public Color TabSelectedColor { get; set; } = Color.LightGray;
+        public Color TabSelectedColor2 { get; set; } = Color.Gray;
+        public Color TextSelectedColor { get; set; } = SystemColors.ControlText;             // text is painted in this..
+
+        public Color TabMouseOverColor { get; set; } = Color.White;
+        public Color TabMouseOverColor2 { get; set; } = Color.White;
+
+        public float TabDisabledScaling { get; set; } = 0.5F;                   // how much darker if not selected.
+
+        // ThemeColors only used if ThemeColourSet>=0.  
+        public Color[] ThemeColors { get; set; } = new Color[4] { SystemColors.Control, SystemColors.Control, SystemColors.Control, SystemColors.Control };
+        // -1 = system, 0 use tabstrip theme colours, else use panel set 1,2,3,4.. 
+        public int ThemeColorSet { get; set; } = -1;
+        public float TabBackgroundGradientDirection { get; set; } = 0F;
+
+        // if you set this to a colour, the tab strip background becomes that colour, for transparency purposes.
+        // If you set it to Color.Transparent, it goes to normal painting
+        public Color PaintTransparentColor { get { return transparency; } set { transparency = value; Invalidate(); } }
+
+        // Auto Invalidates, style is Flat, Popup (gradient) and System
+        public FlatStyle FlatStyle { get { return flatstyle; } set { if (value != flatstyle) SetFlatStyle(value); } }
+
+        // Auto Invalidates attach a tab style class which determines the shape and formatting.
+        public TabStyleCustom TabStyle { get { return tabstyle; } set { if (value != tabstyle) { tabstyle = value; Invalidate(); } } }
+
+        // Alignment to be applied outside of System style.  System style is always top
+        public new TabAlignment Alignment { get { return intalignment; } set { SetAlignment(value); } }
+
+        // size of side tabs, note backwards horz/vert
+        public Size SideTabSize { get { return sideTabSize; } set { sideTabSize = value; SetAlignment(intalignment); } }
+
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        // don't use this - use Alignment
+        public new TabSizeMode SizeMode { get { return base.SizeMode; } set { throw new NotImplementedException(); } }
+
+        // reordering 
+        public bool AllowDragReorder { get; set; } = false;
+        
+        // Tab clicked.. reports last tab clicked
+        public int LastTabClicked { get; private set; } = -1;
+        public void ClearLastTab() { LastTabClicked = -1; }
+
+        #endregion
+
+        #region Initialisation and Helpers
+
+        public ExtTabControl() : base()
+        {
+            SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
+        }
+
+        public TabPage FindTabPageByName(string name)
+        {
+            foreach (TabPage p in TabPages)
+            {
+                if (p.Text.Equals(name, StringComparison.InvariantCultureIgnoreCase))
+                {
+                    return p;
+                }
+            }
+
+            return null;
+        }
+
+        #endregion
+
+        #region Mouse
+
+        private int tabreorderfirstclickedtab = -1;                      // -1 if not active
+        private int leftrightresize = -1;                               // -1 if not active
+        private int mouseovertab = -1;                                  // -1 if not over
+
+        private int itemsizewidth = 0;
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            LastTabClicked = TabAt(e.Location);                         // record the peristent LastTabClicked 
+            //System.Diagnostics.Debug.WriteLine($"Tab Clicked on {LastTabClicked}");
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            CancelMouse();
+        }
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            CancelMouse();
+
+            if (mouseovertab != -1 && FlatStyle != FlatStyle.System)
+            {
+                Invalidate();
+                mouseovertab = -1;
+            }
+        }
+
+        private void CancelMouse()
+        {
+            if (tabreorderfirstclickedtab != -1)
+            {
+                //System.Diagnostics.Debug.WriteLine($"Tab Up {LastTabClicked} {tabreorderfirstclickedtab}");
+                Cursor = Cursors.Default;
+                tabreorderfirstclickedtab = -1;
+            }
+
+            if (leftrightresize >= 0)
+            {
+                //System.Diagnostics.Debug.WriteLine($"left/right resize {LastTabClicked} {tabreorderfirstclickedtab}");
+                Cursor = Cursors.Default;
+                leftrightresize = -1;
+            }
+        }
+
+        private bool isOperationalAlignmentLeftRight => base.Alignment == TabAlignment.Left || base.Alignment == TabAlignment.Right;
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+
+            int lastmouseovertab = mouseovertab;
+            
+            mouseovertab = TabAt(e.Location);
+
+            if (mouseovertab != lastmouseovertab)           // navigation rail collapsed to icons: show the name on hover
+            {
+                string tip = (RailIsCollapsed && TabStyle is TabStyleRail && mouseovertab >= 0 && mouseovertab < TabCount) ? TabPages[mouseovertab].Text : "";
+                if (tip.Length > 0)
+                {
+                    if (railtooltip == null)
+                        railtooltip = new ToolTip();
+                    railtooltip.SetToolTip(this, tip);
+                }
+                else
+                    railtooltip?.SetToolTip(this, null);
+            }
+
+            // so can't be resizing, and allowed, and left pressed, not arrows, and over a tab..
+
+            if (leftrightresize == -1 && AllowDragReorder && e.Button == MouseButtons.Left && TabPages[LastTabClicked] != uparrow && TabPages[LastTabClicked] != downarrow && mouseovertab != -1)
+            {
+                if (tabreorderfirstclickedtab == -1)
+                {
+                    Cursor = Cursors.Hand;
+                    tabreorderfirstclickedtab = mouseovertab;
+                }
+                else
+                {
+                    if (mouseovertab != tabreorderfirstclickedtab && mouseovertab != -1 && TabPages[mouseovertab] != uparrow && TabPages[mouseovertab] != downarrow)
+                    {
+                        //System.Diagnostics.Debug.WriteLine($"Tab Mouse Move {tabreorderfirstclickedtab} to {mouseovertab}");
+
+                        TabPage t1 = TabPages[tabreorderfirstclickedtab];
+                        TabPage t2 = TabPages[mouseovertab];
+
+                        TabPages[tabreorderfirstclickedtab] = t2;        // swap
+                        TabPages[mouseovertab] = t1;
+
+                        tabreorderfirstclickedtab = LastTabClicked = mouseovertab;
+                        SelectedIndex = mouseovertab;
+                    }
+                }
+            }
+
+            // check to see if we can operate the sizer, the operational alignment must be left/right
+
+            if (tabreorderfirstclickedtab == -1 && isOperationalAlignmentLeftRight)
+            {
+                int offset = base.Alignment == TabAlignment.Left ? (DisplayRectangle.X - e.X) : (e.X - DisplayRectangle.Width);
+                if (offset < 8 && leftrightresize == -1)
+                {
+                    leftrightresize = e.X;
+                    itemsizewidth = ItemSize.Height;
+                    Cursor = Cursors.SizeWE;
+                }
+
+                if (leftrightresize >= 0)
+                {
+                    if (e.Button == MouseButtons.Left)
+                    {
+                        int delta = intalignment == TabAlignment.Left ? e.X - leftrightresize : leftrightresize - e.X;
+                        //System.Diagnostics.Debug.WriteLine($"Move sizer {e.X} from {leftrightresize} {delta}");
+                        SideTabSize= ItemSize = new Size(ItemSize.Width, Math.Max(64, itemsizewidth + delta));
+                    }
+                    else if ( offset > 8)
+                    {
+                        leftrightresize = -1;
+                        Cursor = Cursors.Default;
+                    }
+                }
+            }
+
+            // need to invalidate to cause a repaint for mouse tab highlighting
+            if (lastmouseovertab != mouseovertab && FlatStyle != FlatStyle.System)
+                Invalidate();
+        }
+
+
+        protected override void OnFontChanged(EventArgs e)
+        {
+            base.OnFontChanged(e);
+
+            if (TabStyle is TabStyleRail && isOperationalAlignmentLeftRight)        // rail size follows the font, which may be themed after the rail was set up
+                ApplyRailSize();
+
+            //System.Diagnostics.Debug.WriteLine($"Tabcontrol OnFontChange: {Font}  {Font.Height} : Item size {ItemSize} Multiline {Multiline} RowCount {RowCount} {flatstyle}");
+            RemeasureTabs();
+        }
+
+        // tab widths are calculated by the native control when tabs are added, so tabs added before the themed font arrived can be too narrow for it
+        // (text wraps). Call after the tabs exist to measure them again
+        public void RemeasureTabs()
+        {
+            // Put it back into system mode. if we don't put it back into system draw, it seems to never resize the tabs
+            if (FlatStyle != FlatStyle.System)
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.ResizeRedraw, false);      // go back to system
+
+            SetItemSizeForTopBottom();
+
+            if (FlatStyle != FlatStyle.System)
+                SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.ResizeRedraw, true);
+        }
+
+#endregion
+
+        #region CustomPainting
+
+        // we always draw now the tab background.  If you want it transparent, set the tab back colours to the transparent key
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Parent == null || Width < 1 || Height < 1)
+                return;
+
+            if (PaintTransparentColor != Color.Transparent)
+            {
+                e.Graphics.DrawFilledRectangle(ClientRectangle, PaintTransparentColor);     // draw entire screen
+            }
+            else
+            {
+                Rectangle tabarea;
+                if (base.Alignment == TabAlignment.Top)
+                    tabarea = new Rectangle(0, 0, ClientRectangle.Width, DisplayRectangle.Y);
+                else if (base.Alignment == TabAlignment.Bottom)
+                    tabarea = new Rectangle(0, DisplayRectangle.Bottom, ClientRectangle.Width, ClientRectangle.Height - DisplayRectangle.Bottom);
+                else if (base.Alignment == TabAlignment.Left)
+                    tabarea = new Rectangle(0, 0, DisplayRectangle.X, ClientRectangle.Height);
+                else
+                    tabarea = new Rectangle(DisplayRectangle.Right, 0, ClientRectangle.Width - DisplayRectangle.Right, ClientRectangle.Height);
+
+                //   System.Diagnostics.Debug.WriteLine($"Client rect {ClientRectangle} DisplayRect {DisplayRectangle} Is {ItemSize} pad {Padding} ta {tabarea}");
+                if (ThemeColorSet < 0)
+                {
+                    using (Brush br = new SolidBrush(BackColor))
+                        e.Graphics.FillRectangle(br, tabarea);
+                }
+                else
+                {
+                    e.Graphics.DrawMultiColouredRectangles(tabarea, ThemeColors, TabBackgroundGradientDirection);
+                }
+            }
+
+            if (TabCount > 0)
+            {
+                for (int i = TabCount - 1; i >= 0; i--)
+                {
+                    if (i != SelectedIndex)
+                        DrawTab(i, e.Graphics, false, mouseovertab == i);
+                }
+
+                // seen instances of SelectedIndex being set BEFORE tab up, meaning selected index is out of range
+                if (SelectedIndex >= 0 && SelectedIndex < TabCount)      // and if its selected, we did not draw it     -- seen it above TabCount.. protect
+                    DrawTab(SelectedIndex, e.Graphics, true, false);     // we paint the selected one last, in case it overwrites the other ones.
+            }
+
+            DrawBorder(e.Graphics);
+        }
+
+        private void DrawTab(int i, Graphics gr, bool selected, bool mouseover)
+        {
+            Rectangle tabrect = GetTabRect(i);
+
+            if (base.Alignment == TabAlignment.Left)
+            {
+                tabrect.Width -= 3;
+            }
+            else if (base.Alignment == TabAlignment.Right)
+            {
+                tabrect.X += 3;
+                tabrect.Width -= 3;
+            }
+
+            if (tabrect.Area() < 1)     // defensive check
+                return;
+
+            Color tabtextc = (Enabled) ? ((selected) ? TextSelectedColor : TextNotSelectedColor) : TextNotSelectedColor.Multiply(TabDisabledScaling);
+
+            if (TabPages[i] == uparrow || TabPages[i] == downarrow)
+            {
+                int dir = TabPages[i] == uparrow ? 1 : -1;
+                Point pos1 = new Point(tabrect.XCenter(), tabrect.YCenter() - tabrect.Height / 4 * dir);
+                Point pos2 = new Point(tabrect.XCenter() - tabrect.Width / 4, tabrect.YCenter() + tabrect.Height / 4 * dir);
+                Point pos3 = new Point(tabrect.XCenter() + tabrect.Width / 4, tabrect.YCenter() + tabrect.Height / 4 * dir);
+
+                using (Brush b = new SolidBrush(tabtextc))
+                    gr.FillPolygon(b, new Point[] { pos1, pos2, pos3 });
+            }
+            else
+            {
+
+                if (TabStyle == null)
+                    throw new ArgumentNullException("Custom style not attached");
+
+                Color tabc1 = Enabled ? (selected ? TabSelectedColor : mouseover ? TabMouseOverColor : TabNotSelectedColor) : TabNotSelectedColor.Multiply(TabDisabledScaling);
+                Color tabc2 = Enabled ? (selected ? TabSelectedColor2 : mouseover ? TabMouseOverColor2 : TabNotSelectedColor2) : TabNotSelectedColor.Multiply(TabDisabledScaling);
+                Color taboutline = (selected) ? TabControlBorderColor : TabNotSelectedBorderColor;
+
+                Image tabimage = null;
+
+                //    System.Diagnostics.Debug.WriteLine($"Tab {i} {tabrect}");
+
+                TabStyle.DrawTab(gr, tabrect, i, selected, tabc1, tabc2, taboutline, base.Alignment, TabGradientDirection);
+
+                if (this.ImageList != null && this.TabPages[i].ImageIndex >= 0 && this.TabPages[i].ImageIndex < this.ImageList.Images.Count)
+                    tabimage = this.ImageList.Images[this.TabPages[i].ImageIndex];
+
+                TabStyle.DrawText(gr, tabrect, i, selected, tabtextc, this.TabPages[i].Text, Font, tabimage, base.Alignment);
+
+                gr.SmoothingMode = SmoothingMode.Default;
+            }
+        }
+
+
+        private void DrawBorder(Graphics gr)
+        {
+            Pen outerrectangle = new Pen(TabControlBorderColor, 1.0F);    // based on 4 width border, bright colour
+            Pen innerrectangle = new Pen(TabControlBorderColor2, 1.0F);     // just a touch brighter, darker colour
+            Pen widefill = new Pen(TabControlBorderColor, 2.0F);
+
+            // for a top alignment tab
+            // its 2 spare
+            // 20 tab
+            // 20 tab
+            // 2 spare
+            // display rectangle
+            // 4 spare
+            // width display rectangle leaves 4 on each side
+
+            var b1 = new Rectangle(DisplayRectangle.X-4, DisplayRectangle.Y-2, DisplayRectangle.Width + 4, DisplayRectangle.Height+3);
+
+            gr.DrawRectangle(outerrectangle, b1);
+
+            // right line
+            gr.DrawLine(widefill, b1.Right + 2, b1.Y, b1.Right + 2, b1.Bottom + 1);
+            // inner rectangle - inside the outer rectangle
+            b1.Inflate(-1, -1);
+            gr.DrawRectangle(innerrectangle, b1);
+            // fill in the left vert bar
+            gr.DrawLine(widefill, b1.X + 2, b1.Y + 1, b1.X + 2, b1.Y + b1.Height);
+            // fill in bottom horz bar
+            gr.DrawLine(widefill, b1.X + 3, b1.Y + b1.Height - 1, b1.X + b1.Width, b1.Y + b1.Height - 1);
+
+            innerrectangle.Dispose();
+            widefill.Dispose();
+            outerrectangle.Dispose();
+        }
+
+        #endregion
+
+        #region Helpers
+
+        // Change flat style
+        private void SetFlatStyle(FlatStyle fsstyle)
+        {
+            if (fsstyle != flatstyle)                   // if a change
+            {
+                SuspendLayout();
+                flatstyle = fsstyle;
+
+                if (flatstyle == FlatStyle.System)      
+                {
+                    // system forces tabs to top, in normal with an estimated height
+
+                    SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.ResizeRedraw, false);
+                    base.Alignment = TabAlignment.Top;      // forced control to top alignment
+                    base.SizeMode = TabSizeMode.Normal;     // and reset tab size mode and estimate
+                    SetItemSizeForTopBottom();
+                }
+                else
+                {
+                    // others ask for us to draw, and we restate the alignment if the base alignment is not ordered alignment
+
+                    SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque | ControlStyles.ResizeRedraw, true);
+                    if (base.Alignment != intalignment)     // if not in our wanted alignement, change back
+                        SetAlignment(intalignment);
+                }
+
+                ResumeLayout();
+                Invalidate();
+            }
+        }
+
+        // set alignment. We restate ever time even if alignment is base alignment
+        private void SetAlignment(TabAlignment alignment)
+        {
+            intalignment = alignment;                   // we keep what we ordered, but we only obey it outside of system
+
+            if (flatstyle != FlatStyle.System)          // if in system we are in top, forced above by SetFlatStyle, no change needed
+            {
+                SuspendLayout();
+                base.Alignment = intalignment;             // otherwise set control alignment
+
+                if (intalignment == TabAlignment.Left || intalignment == TabAlignment.Right)
+                {
+                    base.SizeMode = TabSizeMode.Fixed;
+                    base.ItemSize = SideTabSize;
+                }
+                else
+                {
+                    TabPages.Remove(uparrow);
+                    TabPages.Remove(downarrow);
+                    base.SizeMode = TabSizeMode.Normal;
+                    SetItemSizeForTopBottom();
+                }
+
+                ResumeLayout();
+                Invalidate();
+            }
+        }
+
+        // if not fixed, recreate the handle with the font setting item size
+        private void SetItemSizeForTopBottom()
+        {
+            if (SizeMode != TabSizeMode.Fixed)
+            {
+                SizeF sf = BitMapHelpers.MeasureStringInBitmap("akakAKAKAKyyyyxzzzyyjj0192892", this.Font);
+                // set the height only, width is auto calculated but takes into account Padding.X. Padding.Y in system mode appears to be height at top
+                var size = new Size(1, ((int)sf.Height) + Padding.Y * 2);
+                ItemSize = size;
+                //System.Diagnostics.Debug.WriteLine($"TabControl set tab size {size}");
+
+                RecreateHandle();           // only sure way of making the font change work with tab sizing, as all other methods end up calling this
+            }
+        }
+        private int TabAt(Point position)
+        {
+            int count = TabCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (GetTabRect(i).Contains(position))
+                    return i;
+            }
+
+            return -1;
+        }
+
+
+        #endregion
+
+        #region Themer
+        public bool TranslateDoChildren => true;
+
+        public bool Theme(Theme t, Font fnt)
+        {
+            if (t.IsButtonSystemStyle) // not system
+            {
+                SetFlatStyle(FlatStyle.System);
+                base.Alignment = TabAlignment.Top;          // forced
+                base.SizeMode = TabSizeMode.Normal;
+                SetItemSizeForTopBottom();
+            }
+            else
+            {
+
+                TabControlBorderColor = t.TabControlBorder;
+                TabControlBorderColor2 = t.IsTextBoxBorderNone ? t.TabControlBorder2 : t.TabControlBorder;
+
+                TabNotSelectedColor = t.TabControlButtonBack;
+                TabNotSelectedColor2 = t.IsButtonFlatStyle ? TabNotSelectedColor : t.TabControlButtonBack2;
+                TabGradientDirection = t.TabControlTabGradientDirection;
+
+                TextSelectedColor = t.TabControlText;
+                TextNotSelectedColor = t.TabControlText.Multiply(0.8F);
+
+                TabNotSelectedBorderColor = t.TabControlBorder.Multiply(t.DisabledScaling);
+
+                TabSelectedColor = TabNotSelectedColor.Multiply(t.MouseSelectedScaling);
+                TabSelectedColor2 = TabNotSelectedColor2.Multiply(t.MouseSelectedScaling);
+
+                TabMouseOverColor = TabNotSelectedColor.Multiply(t.MouseOverScaling);
+                TabMouseOverColor2 = TabNotSelectedColor2.Multiply(t.MouseOverScaling);
+
+                TabDisabledScaling = t.DisabledScaling;
+
+                if (ThemeColorSet > 0)
+                {
+                    ThemeColors = t.GetPanelSet(ThemeColorSet);
+                    TabBackgroundGradientDirection = t.GetPanelDirection(ThemeColorSet);
+                }
+                else
+                {
+                    ThemeColors = t.TabControlBack;
+                    TabBackgroundGradientDirection = t.TabControlBackGradientDirection;
+                }
+
+                SetFlatStyle(t.ButtonFlatStyle);
+            }
+
+            if (tabstyle == null)
+                tabstyle = new TabStyleAngled();
+
+            Invalidate();
+            return true;
+        }
+
+        // navigation rail: icons to show on rows (filled by owner), and whether the rail is narrowed to icons only
+        public ImageList RailImageList { get; set; } = null;
+
+        // size of rail rows and strip width, from the current font. Side tabs ItemSize is (row height, strip width)
+        private void ApplyRailSize()
+        {
+            int th = (int)(Font.GetHeight() * 2.4f);
+            int w = RailIsCollapsed ? th + 6 : (int)(Font.GetHeight() * 12.5f);
+            Size want = new Size(th, w);
+            if (want != SideTabSize)
+                SideTabSize = want;
+        }
+        private ToolTip railtooltip = null;
+        public static bool RailCollapsed { get; set; } = false;             // user choice
+        public static bool RailAutoCollapsed { get; set; } = false;         // set by the app when the window is narrow
+        public static bool RailIsCollapsed { get { return RailCollapsed || RailAutoCollapsed; } }
+
+        public void ThemeAsMainTab(Theme t)
+        {
+            bool system = t.MainTabControlStyle.EqualsIIC("System");
+            bool gradient = t.MainTabControlStyle.EqualsIIC("Gradient");
+            FlatStyle = system ? FlatStyle.System : gradient ? FlatStyle.Popup : FlatStyle.Flat;
+            Alignment = (TabAlignment)Enum.Parse(typeof(TabAlignment), t.MainTabControlPosition);
+            TabStyle = TabStyleCustom.Create(t.MainTabControlTabShape);
+            TabNotSelectedColor2 = gradient ? t.TabControlButtonBack2 : TabNotSelectedColor;        // this changes according to flat/gradient style
+
+            bool rail = TabStyle is TabStyleRail && (Alignment == TabAlignment.Left || Alignment == TabAlignment.Right);
+            if (rail)
+                ApplyRailSize();
+
+            ImageList = rail ? RailImageList : null;        // icons only in rail mode
+            Invalidate();
+        }
+
+        #endregion
+
+        #region Members
+        private TabAlignment intalignment = TabAlignment.Top;
+        private FlatStyle flatstyle = FlatStyle.System;
+        private TabStyleCustom tabstyle = new TabStyleSquare();     // change for the shape of tabs.
+        private Color transparency = Color.Transparent;
+        public Size sideTabSize = new Size(20, 100);
+        TabPage uparrow = new TabPage() { Text = "Up", Name = "Up" };
+        TabPage downarrow = new TabPage() { Text = "Down", Name = "Down" };
+
+        #endregion
+    }
+}
+
