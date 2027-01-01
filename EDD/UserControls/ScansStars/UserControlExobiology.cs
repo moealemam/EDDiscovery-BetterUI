@@ -29,7 +29,7 @@ namespace EDDiscovery.UserControls
             DBBaseName = "Exobiology";
             cards = new ExoCards { Dock = DockStyle.Fill };
             cards.PinClicked += (s, e) => { pinned = !pinned; PutSetting("Pinned", pinned); if (!pinned) shown_system = null; Rebuild(); };
-            cards.WebClicked += (s, e) => { useweb = !useweb; PutSetting("Web", useweb); Rebuild(); };
+            cards.WebClicked += (s, e) => { useweb = !useweb; PutSetting("Web", useweb); webchecked.Clear(); Rebuild(); };
             Controls.Add(cards);
         }
 
@@ -75,33 +75,53 @@ namespace EDDiscovery.UserControls
             }
         }
 
-        private async void Rebuild()
+        private readonly HashSet<string> webchecked = new HashSet<string>();     // systems already looked up on the web this session
+        private string lastgoodsystem; private int lastgoodcount; private int retries;
+
+        // draw from what the journal knows at once; the web lookup (slow, network) is done once per system in the background
+        // and the panel is redrawn when it finishes. Never wait for the web before drawing, or updates appear late or not at all.
+        private void Rebuild()
         {
-            int gen = ++buildgen;
+            try { BuildNow(); }
+            catch (Exception ex)            // data being changed underneath us: keep the last good view and try again shortly
+            {
+                System.Diagnostics.Debug.WriteLine("Exobiology build " + ex.Message);
+                Retry();
+            }
+
+            if (useweb && shown_system != null && webchecked.Add(shown_system.Name))
+                WebLookup(shown_system);
+        }
+
+        private void Retry()
+        {
+            if (retries++ < 4 && redrawtimer != null && !IsDisposed) { redrawtimer.Stop(); redrawtimer.Start(); }
+        }
+
+        private async void WebLookup(ISystem sys)
+        {
+            try { await DiscoveryForm.History.StarScan2.FindSystemAsync(sys, true); }       // EDSM/Spansh bodies are merged into the scan data
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Exobiology web lookup failed " + ex.Message); webchecked.Remove(sys.Name); return; }
+
+            if (!IsDisposed && shown_system != null && shown_system.Name == sys.Name)
+            {
+                try { BuildNow(); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Exobiology build " + ex.Message); Retry(); }
+            }
+        }
+
+        private void BuildNow()
+        {
             var last = DiscoveryForm.History.GetLast;
             if (last == null)
             {
-                cards.SetData(null, new List<ExoCards.Card>(), "Waiting for a system");
-                return;
+                if (lastgoodcount == 0) cards.SetData(null, new List<ExoCards.Card>(), "Waiting for a system");
+                return;             // history is being reloaded, keep what we show
             }
 
             if (!pinned || shown_system == null)
                 shown_system = last.System;
 
-            var node = DiscoveryForm.History.StarScan2.FindSystemSynchronous(shown_system, false);      // what the journal knows, shown at once
-
-            if (useweb && node != null)
-            {
-                cards.WebOn = true;
-                try
-                {
-                    var webnode = await DiscoveryForm.History.StarScan2.FindSystemAsync(shown_system, true);       // EDSM/Spansh bodies, merged with ours
-                    if (webnode != null) node = webnode;
-                }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Exobiology web lookup failed " + ex.Message); }
-
-                if (gen != buildgen || IsDisposed) return;          // a newer rebuild has started
-            }
+            var node = DiscoveryForm.History.StarScan2.FindSystemSynchronous(shown_system, false);
             cards.WebOn = useweb;
             int? playerbody = (last.System.Name == shown_system.Name && last.Status.HasBodyID) ? last.Status.BodyID : null;
 
@@ -124,6 +144,16 @@ namespace EDDiscovery.UserControls
                 list.Sort((a, b) => (a.DistStar ?? double.MaxValue).CompareTo(b.DistStar ?? double.MaxValue));      // by distance from the main star
             }
 
+            // the scan data can be momentarily empty while it is being updated (e.g. after a mapping event): do not blank a good display
+            if (list.Count == 0 && lastgoodsystem == shown_system.Name && lastgoodcount > 0 && retries < 4)
+            {
+                Retry();
+                return;
+            }
+
+            retries = 0;
+            lastgoodsystem = shown_system.Name;
+            lastgoodcount = list.Count;
             cards.Pinned = pinned;
             cards.SetData(shown_system.Name, list, list.Count == 0 ? "No bodies scanned yet in this system" : null);
         }
@@ -154,11 +184,11 @@ namespace EDDiscovery.UserControls
             c.Signals = b.CountBioSignals;
             c.Info = BodyInfo(b);
 
-            var organics = b.Organics ?? new List<JournalScanOrganic>();
+            var organics = b.Organics != null ? new List<JournalScanOrganic>(b.Organics) : new List<JournalScanOrganic>();
             var used = new HashSet<string>();
 
             if (b.Genuses != null)
-                foreach (var g in b.Genuses)
+                foreach (var g in new List<SAAGenus>(b.Genuses))
                     AddLine(c, g.Genus_Localised, organics, used);
 
             foreach (var gname in organics.Select(o => o.Genus_Localised ?? o.Genus).Distinct())      // scanned, but the genus list was never seen
