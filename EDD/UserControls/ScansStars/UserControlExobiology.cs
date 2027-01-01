@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
+using QuickJSON;
 using System.Text;
 using System.Windows.Forms;
 
@@ -22,14 +23,19 @@ namespace EDDiscovery.UserControls
         private ISystem shown_system;
         private bool pinned = false;
         private bool useweb = true;
-        private int buildgen = 0;
+
+        // EDSM/Spansh bodies are read here and kept in this panel. They are never merged into StarScan2 (FindSystem*(sys, true)):
+        // the scan library treats a web scan without parent information as an "old style" scan, and discards every body of the
+        // system, including the ones you scanned yourself, as soon as the next journal scan arrives.
+        private readonly Dictionary<string, List<JournalScan>> webbodies = new Dictionary<string, List<JournalScan>>(StringComparer.InvariantCultureIgnoreCase);
+        private readonly Dictionary<string, DateTime> webasked = new Dictionary<string, DateTime>(StringComparer.InvariantCultureIgnoreCase);
 
         public UserControlExobiology()
         {
             DBBaseName = "Exobiology";
             cards = new ExoCards { Dock = DockStyle.Fill };
             cards.PinClicked += (s, e) => { pinned = !pinned; PutSetting("Pinned", pinned); if (!pinned) shown_system = null; Rebuild(); };
-            cards.WebClicked += (s, e) => { useweb = !useweb; PutSetting("Web", useweb); webchecked.Clear(); Rebuild(); };
+            cards.WebClicked += (s, e) => { useweb = !useweb; PutSetting("Web", useweb); Rebuild(); };
             Controls.Add(cards);
         }
 
@@ -75,95 +81,112 @@ namespace EDDiscovery.UserControls
             }
         }
 
-        private readonly HashSet<string> webchecked = new HashSet<string>();     // systems already looked up on the web this session
-        private string lastgoodsystem; private int lastgoodcount; private int retries;
-
-        // draw from what the journal knows at once; the web lookup (slow, network) is done once per system in the background
-        // and the panel is redrawn when it finishes. Never wait for the web before drawing, or updates appear late or not at all.
         private void Rebuild()
         {
-            try { BuildNow(); }
-            catch (Exception ex)            // data being changed underneath us: keep the last good view and try again shortly
-            {
-                System.Diagnostics.Debug.WriteLine("Exobiology build " + ex.Message);
-                Retry();
-            }
-
-            if (useweb && shown_system != null && webchecked.Add(shown_system.Name))
-                WebLookup(shown_system);
+            Build();
+            if (useweb && shown_system != null)
+                RequestWeb(shown_system);
         }
 
-        private void Retry()
+        // once per system, in the background; a failed lookup is not repeated for a few minutes
+        private void RequestWeb(ISystem sys)
         {
-            if (retries++ < 4 && redrawtimer != null && !IsDisposed) { redrawtimer.Stop(); redrawtimer.Start(); }
+            if (webbodies.ContainsKey(sys.Name))
+                return;
+            if (webasked.TryGetValue(sys.Name, out DateTime when) && (DateTime.UtcNow - when).TotalMinutes < 5)
+                return;
+
+            webasked[sys.Name] = DateTime.UtcNow;
+            WebLookup(sys);
         }
 
         private async void WebLookup(ISystem sys)
         {
-            try { await DiscoveryForm.History.StarScan2.FindSystemAsync(sys, true); }       // EDSM/Spansh bodies are merged into the scan data
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Exobiology web lookup failed " + ex.Message); webchecked.Remove(sys.Name); return; }
+            List<JournalScan> found;
+            try { found = await ExoWeb.Fetch(sys); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("Exobiology web lookup failed " + ex.Message); return; }
 
+            webbodies[sys.Name] = found;
             if (!IsDisposed && shown_system != null && shown_system.Name == sys.Name)
-            {
-                try { BuildNow(); } catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Exobiology build " + ex.Message); Retry(); }
-            }
+                Build();
         }
 
-        private void BuildNow()
+        private void Build()
         {
             var last = DiscoveryForm.History.GetLast;
             if (last == null)
             {
-                if (lastgoodcount == 0) cards.SetData(null, new List<ExoCards.Card>(), "Waiting for a system");
-                return;             // history is being reloaded, keep what we show
+                cards.SetData(null, new List<ExoCards.Card>(), "Waiting for a system");
+                return;
             }
 
             if (!pinned || shown_system == null)
                 shown_system = last.System;
 
-            var node = DiscoveryForm.History.StarScan2.FindSystemSynchronous(shown_system, false);
+            var node = DiscoveryForm.History.StarScan2.FindSystemSynchronous(shown_system, false);     // what the journal knows, no web lookup
             cards.WebOn = useweb;
             int? playerbody = (last.System.Name == shown_system.Name && last.Status.HasBodyID) ? last.Status.BodyID : null;
 
+            List<JournalScan> web = null;
+            if (useweb)
+                webbodies.TryGetValue(shown_system.Name, out web);
+
+            double? playerdist = null;
+            if (playerbody.HasValue)
+            {
+                var pn = node?.FindBody(playerbody.Value);
+                playerdist = pn?.DistLS ?? pn?.Scan?.DistanceFromArrivalLS ?? web?.FirstOrDefault(x => x.BodyID == playerbody.Value)?.DistanceFromArrivalLS;
+            }
+
             var list = new List<ExoCards.Card>();
+            var webused = new HashSet<JournalScan>();
 
             if (node != null)
             {
-                double? playerdist = null;
-                if (playerbody.HasValue)
-                {
-                    var pn = node.FindBody(playerbody.Value);
-                    playerdist = pn?.DistLS ?? pn?.Scan?.DistanceFromArrivalLS;
-                }
-
                 var bodies = node.Bodies(x => !x.IsBarycentre && !x.IsStar && !x.IsRingOrBelt && x.BeltData == null && !(x.CanonicalNameOrOwnName ?? "").Contains("Belt Cluster") && (x.Scan != null || x.CountBioSignals > 0)).ToList();
 
                 foreach (var b in bodies)
-                    list.Add(MakeCard(b, playerbody, playerdist));
-
-                list.Sort((a, b) => (a.DistStar ?? double.MaxValue).CompareTo(b.DistStar ?? double.MaxValue));      // by distance from the main star
+                {
+                    var w = FindWeb(web, b);
+                    if (w != null) webused.Add(w);
+                    list.Add(MakeCard(b, w, playerbody, playerdist));
+                }
             }
 
-            // the scan data can be momentarily empty while it is being updated (e.g. after a mapping event): do not blank a good display
-            if (list.Count == 0 && lastgoodsystem == shown_system.Name && lastgoodcount > 0 && retries < 4)
-            {
-                Retry();
-                return;
-            }
+            if (web != null)                                    // bodies you have not scanned, from EDSM/Spansh
+                foreach (var w in web)
+                    if (!webused.Contains(w) && w.IsPlanet && !(w.BodyName ?? "").Contains("Belt Cluster"))
+                        list.Add(MakeCard(null, w, playerbody, playerdist));
 
-            retries = 0;
-            lastgoodsystem = shown_system.Name;
-            lastgoodcount = list.Count;
+            list.Sort((a, b) => (a.DistStar ?? double.MaxValue).CompareTo(b.DistStar ?? double.MaxValue));      // by distance from the main star
+
             cards.Pinned = pinned;
             cards.SetData(shown_system.Name, list, list.Count == 0 ? "No bodies scanned yet in this system" : null);
         }
 
-        private ExoCards.Card MakeCard(EliteDangerousCore.StarScan2.BodyNode b, int? playerbody, double? playerdist)
+        private static JournalScan FindWeb(List<JournalScan> web, EliteDangerousCore.StarScan2.BodyNode b)
+        {
+            if (web == null)
+                return null;
+
+            int? id = b.BodyID;
+            var found = id.HasValue ? web.FirstOrDefault(x => x.BodyID == id) : null;
+            if (found != null)
+                return found;
+
+            string name = b.CanonicalNameOrOwnName;
+            return name == null ? null : web.FirstOrDefault(x => string.Equals(x.BodyName, name, StringComparison.InvariantCultureIgnoreCase));
+        }
+
+        // b is what the journal knows of the body (null for a body only known from the web), w is the EDSM/Spansh record (may be null)
+        private ExoCards.Card MakeCard(EliteDangerousCore.StarScan2.BodyNode b, JournalScan w, int? playerbody, double? playerdist)
         {
             var c = new ExoCards.Card();
-            var sd = b.Scan;
+            var sd = b?.Scan ?? w;
 
-            c.Name = b.CanonicalNameOrOwnName ?? b.OwnName ?? ("Body " + b.BodyID);
+            int? bodyid = b != null ? b.BodyID : w.BodyID;
+            string fullname = b != null ? (b.CanonicalNameOrOwnName ?? b.OwnName ?? ("Body " + bodyid)) : (w.BodyName ?? ("Body " + bodyid));
+            c.Name = fullname;
             if (shown_system != null && c.Name.StartsWith(shown_system.Name, StringComparison.InvariantCultureIgnoreCase) && c.Name.Length > shown_system.Name.Length)
                 c.Name = c.Name.Substring(shown_system.Name.Length).Trim();         // the system name is already in the header
 
@@ -171,24 +194,28 @@ namespace EDDiscovery.UserControls
             c.Abv = PlanetAbv(sd?.PlanetTypeText);
             c.Landable = sd != null && sd.IsLandable;
             c.Atmosphere = sd != null && sd.HasAtmosphere;
-            c.Mapped = b.IsMapped;
-            c.FromWeb = b.WebCreatedNode;
+            c.Mapped = b != null && b.IsMapped;
+            c.FromWeb = b == null || b.WebCreatedNode;
             c.Gravity = sd?.nSurfaceGravityG;
             c.Temperature = sd?.nSurfaceTemperature;
-            c.Scanned = sd != null;
-            c.DistStar = b.DistLS ?? (sd != null ? (double?)sd.DistanceFromArrivalLS : null);
-            c.IsPlayer = playerbody.HasValue && playerbody.Value == b.BodyID;
+            c.Scanned = b?.Scan != null;
+            c.DistStar = b?.DistLS ?? (sd != null ? (double?)sd.DistanceFromArrivalLS : null);
+            c.IsPlayer = playerbody.HasValue && playerbody == bodyid;
             if (!c.IsPlayer && playerdist.HasValue && c.DistStar.HasValue)
                 c.DistPlayer = Math.Abs(c.DistStar.Value - playerdist.Value);
 
-            c.Signals = b.CountBioSignals;
-            c.Info = BodyInfo(b);
+            // the journal is authoritative; the web only fills in the life signals you have not seen yet
+            bool journalsignals = b != null && b.CountBioSignals > 0;
+            bool websignals = !journalsignals && w != null && w.CountBioSignals > 0;
+            c.Signals = journalsignals ? b.CountBioSignals : websignals ? w.CountBioSignals : 0;
+            c.SignalsFromWeb = websignals && !c.FromWeb;
 
-            var organics = b.Organics != null ? new List<JournalScanOrganic>(b.Organics) : new List<JournalScanOrganic>();
+            var genuses = journalsignals ? b.Genuses : websignals ? w.Genuses : null;
+            var organics = b?.Organics != null ? new List<JournalScanOrganic>(b.Organics) : new List<JournalScanOrganic>();
             var used = new HashSet<string>();
 
-            if (b.Genuses != null)
-                foreach (var g in new List<SAAGenus>(b.Genuses))
+            if (genuses != null)
+                foreach (var g in genuses)
                     AddLine(c, g.Genus_Localised, organics, used);
 
             foreach (var gname in organics.Select(o => o.Genus_Localised ?? o.Genus).Distinct())      // scanned, but the genus list was never seen
@@ -199,6 +226,7 @@ namespace EDDiscovery.UserControls
             for (int i = 0; i < unknown; i++)
                 c.Lines.Add(new ExoCards.Line { Genus = "Unidentified signal", Pips = 0 });
 
+            c.Info = BodyInfo(fullname, c, sd, organics);
             return c;
         }
 
@@ -251,11 +279,10 @@ namespace EDDiscovery.UserControls
             c.Lines.Add(new ExoCards.Line { Genus = genus, Species = species, Pips = pips });
         }
 
-        private static string BodyInfo(EliteDangerousCore.StarScan2.BodyNode b)
+        private static string BodyInfo(string name, ExoCards.Card c, JournalScan sd, List<JournalScanOrganic> organics)
         {
-            var sd = b.Scan;
             var sb = new StringBuilder();
-            sb.AppendLine(b.CanonicalNameOrOwnName);
+            sb.AppendLine(name);
 
             if (sd != null)
             {
@@ -269,12 +296,51 @@ namespace EDDiscovery.UserControls
                 if (sd.HasMeaningfulVolcanism) sb.AppendLine("Volcanism: " + sd.VolcanismTranslated);
             }
 
-            if (b.WebCreatedNode) sb.AppendLine("Source: EDSM/Spansh web data. You have not scanned or mapped this body.");
-            sb.AppendLine("Biological signals: " + b.CountBioSignals);
-            if (b.Organics != null && b.Organics.Count > 0)
-                sb.Append(JournalScanOrganic.OrganicListString(b.Organics, 0, false, Environment.NewLine));
+            if (c.FromWeb) sb.AppendLine("Source: EDSM/Spansh web data. You have not scanned or mapped this body.");
+            else if (c.SignalsFromWeb) sb.AppendLine("Life signals: EDSM/Spansh web data. You have not mapped this body yet.");
+            sb.AppendLine("Biological signals: " + c.Signals);
+            if (organics.Count > 0)
+                sb.Append(JournalScanOrganic.OrganicListString(organics, 0, false, Environment.NewLine));
 
             return sb.ToString().TrimEnd();
+        }
+    }
+
+    // EDSM/Spansh bodies for a system, read the way the scan library reads them but returned to the caller instead of being
+    // merged into the shared scan data (see the note in UserControlExobiology). Follows the user's web lookup setting.
+    internal static class ExoWeb
+    {
+        public static async System.Threading.Tasks.Task<List<JournalScan>> Fetch(ISystem sys)
+        {
+            var lookup = EliteConfigInstance.InstanceConfig.WebLookup;
+            bool spansh = lookup == WebExternalDataLookup.Spansh || lookup == WebExternalDataLookup.SpanshThenEDSM || lookup == WebExternalDataLookup.All;
+            bool edsm = lookup == WebExternalDataLookup.EDSM || lookup == WebExternalDataLookup.SpanshThenEDSM || lookup == WebExternalDataLookup.All;
+
+            var scans = new List<JournalScan>();
+
+            if (spansh)
+            {
+                var dump = await EliteDangerousCore.Spansh.SpanshClass.GetSpanshDumpAsync(sys, true, true);
+                var tokens = dump != null ? EliteDangerousCore.Spansh.SpanshClass.GetJournalScansJsonsFromDump(dump) : null;
+                if (tokens != null)
+                    foreach (QuickJSON.JToken t in tokens)
+                    {
+                        var o = t.Object();
+                        if (o != null)
+                            scans.Add(new JournalScan(o));
+                    }
+            }
+
+            if (edsm && (lookup != WebExternalDataLookup.SpanshThenEDSM || scans.Count == 0))      // SpanshThenEDSM: only when Spansh had nothing
+            {
+                var res = await EliteDangerousCore.EDSM.EDSMClass.GetBodiesListAsync(sys, true);
+                if (res?.Bodies != null)
+                    foreach (var e in res.Bodies)
+                        if (!scans.Any(x => (x.BodyID.HasValue && x.BodyID == e.BodyID) || string.Equals(x.BodyName, e.BodyName, StringComparison.InvariantCultureIgnoreCase)))
+                            scans.Add(e);
+            }
+
+            return scans;
         }
     }
 
@@ -286,7 +352,7 @@ namespace EDDiscovery.UserControls
         {
             public string Name, Info, Abv;
             public Image Image;
-            public bool Landable, Atmosphere, Mapped, Scanned, IsPlayer, FromWeb;
+            public bool Landable, Atmosphere, Mapped, Scanned, IsPlayer, FromWeb, SignalsFromWeb;
             public double? Gravity, Temperature;
             public double? DistStar, DistPlayer;
             public int Signals;
@@ -516,7 +582,8 @@ namespace EDDiscovery.UserControls
 
             Color webblue = Color.FromArgb(120, 176, 255);
             string state = c.FromWeb ? "Web data - not mapped by you" : c.Mapped ? "Mapped" : c.Scanned ? "Scanned" : "Signals only";
-            Color sc = c.FromWeb ? webblue : c.Mapped ? green : Blend(fore, cardback, 0.3f);
+            if (c.SignalsFromWeb) state += " - life signals from web";
+            Color sc = c.FromWeb || c.SignalsFromWeb ? webblue : c.Mapped ? green : Blend(fore, cardback, 0.3f);
             TextRenderer.DrawText(g, state, small, new Rectangle(tx, r.Y + Pad + FH * 2 + 1, tw, FH), sc, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
 
             var stats = new List<string>();

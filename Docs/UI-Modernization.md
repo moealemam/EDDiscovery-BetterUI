@@ -49,8 +49,14 @@ Contrast of the current colours is checked against WCAG AA (4.5:1) and reported.
 ## Naming and web data
 - The app is named EDDiscovery-BetterUI (window title, splash, assembly title/product, executable `EDDiscovery-BetterUI.exe`, installer script).
   Unchanged on purpose: the data folder `%LOCALAPPDATA%\EDDiscovery`, namespaces, and the name sent to EDDN/plugins.
-- Exobiology "Web data" toggle (default on) merges EDSM/Spansh bodies. Web-only cards have a dashed border and read
-  "Web data - not mapped by you". Cards also show gravity and surface temperature.
+- Exobiology "Web data" toggle (default on) adds EDSM/Spansh bodies. Web-only cards have a dashed border and read
+  "Web data - not mapped by you"; a body you scanned but have not mapped gets its life signals from the web and says
+  so. Cards also show gravity and surface temperature.
+- The web bodies are kept inside the Exobiology panel (`ExoWeb`), they are NOT merged into the shared scan data. The
+  closed-source scan library treats a web scan that has no parent information as an "old style" scan and, when the next
+  journal scan arrives, discards every body of the system (`StarScan.AddJournalScan` -> `SystemNode.ClearBodies`),
+  including the ones you scanned yourself. Calling `FindSystemAsync(sys, true)` from a panel therefore corrupts the
+  system for every panel; do not do that. Other panels that still do it (Scans with its EDSM button) keep that risk.
 
 ## Narrow windows
 - Compact (< ~900px) and Vertical (portrait or < ~700px) both stack the panels of a splitter container full width.
